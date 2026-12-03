@@ -23,8 +23,9 @@ await request('GET', '/demo/addresses', {status: 401});
 const [[dough], [size], [sauce], [ingredient], [extra]] = await Promise.all(
   ['/dough', '/sizes', '/sauces', '/ingredients', '/misc'].map(route => request('GET', route)),
 );
-const {token: first} = await request('POST', '/demo/session');
-const {token: second} = await request('POST', '/demo/session');
+const [{token: first}, {token: second}] = await Promise.all([
+  request('POST', '/demo/session'), request('POST', '/demo/session'),
+]);
 const a = await request('GET', '/demo/session', {token: first});
 const b = await request('GET', '/demo/session', {token: second});
 assert.notEqual(a.id, b.id);
@@ -56,8 +57,10 @@ await request('POST', '/demo/orders', {
   body: {...payload, pizzas: [{...payload.pizzas[0], ingredients: [{ingredientId: 999, quantity: 1}]}]},
 });
 assert.deepEqual(await request('GET', '/demo/orders', {token: first}), []);
-const orderA = await request('POST', '/demo/orders', {token: first, body: payload});
-const orderB = await request('POST', '/demo/orders', {token: second, body: {...payload, address: null}});
+const [orderA, orderB] = await Promise.all([
+  request('POST', '/demo/orders', {token: first, body: payload}),
+  request('POST', '/demo/orders', {token: second, body: {...payload, address: null}}),
+]);
 const [recordA] = await request('GET', '/demo/orders', {token: first});
 assert.equal(recordA.id, orderA.id);
 assert.equal(recordA.orderAddress.id, addressA.id);

@@ -1,5 +1,6 @@
 import {MiddlewareSequence, RequestContext} from '@loopback/rest';
 import {hosted} from './hosting';
+import {demoRateLimiter} from './demo-rate-limiter';
 
 const catalogs = new Set(['/dough', '/ingredients', '/misc', '/sauces', '/sizes']);
 const demoRoutes = [
@@ -21,7 +22,30 @@ export class MySequence extends MiddlewareSequence {
       context.response.status(404).json({error: {message: 'Not found'}});
       return;
     }
-    if (demo) context.response.setHeader('Cache-Control', 'private, no-store');
+    if (demo) {
+      context.response.setHeader('Cache-Control', 'private, no-store');
+      const {headers} = context.request;
+      if ((headers['content-encoding'] && headers['content-encoding'] !== 'identity') ||
+          ((Number(headers['content-length'] ?? 0) > 0 || headers['transfer-encoding']) &&
+           !/^application\/json(?:\s*;|$)/i.test(headers['content-type'] ?? ''))) {
+        context.response.status(415).json({error: {statusCode: 415, message: 'Use uncompressed JSON'}});
+        return;
+      }
+      if (Number(headers['content-length'] ?? 0) > 65536 || headers['transfer-encoding']) {
+        context.response.status(413).json({error: {statusCode: 413, message: 'Request body limit is 64 KiB'}});
+        return;
+      }
+      if (method !== 'OPTIONS') {
+        const scope = method === 'POST' && path === '/demo/session' ? 'session' : 'request';
+        // Forwarded headers do not define a bucket, even behind a shared ingress peer.
+        const retry = demoRateLimiter.take(scope, context.request.socket.remoteAddress ?? 'unknown');
+        if (retry) {
+          context.response.setHeader('Retry-After', String(retry));
+          context.response.status(429).json({error: {statusCode: 429, message: 'Try again later'}});
+          return;
+        }
+      }
+    }
     await super.handle(context);
   }
 }

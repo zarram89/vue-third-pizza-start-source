@@ -188,7 +188,7 @@ import AppCounter from "@/common/components/AppCounter.vue";
 import { useCartStore } from "@/stores/cart";
 import { usePizzaStore } from "@/stores/pizza";
 import { useRouter } from "vue-router";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useProfileStore } from "@/stores/profile";
 import { useAuthStore } from "@/stores/auth";
 import { demoMode } from "@/services/demo";
@@ -202,6 +202,7 @@ const profileStore = useProfileStore();
 const router = useRouter();
 
 const deliveryOption = ref(demoMode ? -2 : -1);
+if (demoMode) watch(() => authStore.user?.id, () => { deliveryOption.value = -2; });
 const isNewAddress = computed(() =>
   demoMode ? Number(deliveryOption.value) === -1 : deliveryOption.value === -1,
 );
@@ -268,12 +269,24 @@ const submit = async () => {
     await router.push({ name: "login", query: { redirect: "/cart" } });
     return;
   }
-  if (!isNewAddress.value && deliveryAddress.value) {
+  let address;
+  if (demoMode) {
+    if (Number(deliveryOption.value) === -2) {
+      address = null;
+    } else if (isNewAddress.value) {
+      const { street, building, flat, comment } = cartStore.address;
+      address = { street, building, flat, comment };
+    } else {
+      if (!deliveryAddress.value) {
+        orderError.value = "Выберите адрес текущей демо-сессии.";
+        return;
+      }
+      address = { id: deliveryAddress.value.id };
+    }
+  } else if (!isNewAddress.value && deliveryAddress.value) {
     cartStore.setAddress(deliveryAddress.value);
   }
-
-  const pickup = demoMode && Number(deliveryOption.value) === -2;
-  const res = await cartStore.publishOrder(pickup ? null : undefined);
+  const res = await cartStore.publishOrder(address);
   if (demoMode && res.__state !== "success") {
     orderError.value = "Не удалось оформить демо-заказ. Проверьте данные или начните новую сессию.";
   }
