@@ -4,7 +4,7 @@ VuePizza — учебное приложение для сборки пиццы 
 
 [![Конструктор VuePizza с выбранной начинкой и рассчитанной стоимостью](docs/screenshots/constructor.webp)](docs/screenshots/constructor.webp)
 
-[Галерея](docs/screenshots.md) · [Локальный запуск](docs/getting-started.md) · [Архитектура](docs/architecture.md) · [История разработки](docs/README.md)
+[Live Demo](https://zarram89-pizza.netlify.app/) · [Галерея](docs/screenshots.md) · [Локальный запуск](docs/getting-started.md) · [Архитектура](docs/architecture.md) · [История разработки](docs/README.md)
 
 | Слой | Технологии |
 | --- | --- |
@@ -15,4 +15,4 @@ VuePizza — учебное приложение для сборки пиццы 
 
 Клиентская реализация принадлежит [zarram89](https://github.com/zarram89) и выполнена на курсе Vue.js 3 HTML Academy. Академия предоставила стартовую инфраструктуру, сервер, шаблоны и учебные материалы. Примеры данных предназначены для учебного запуска. Условия использования материалов см. в [учебном репозитории](https://github.com/htmlacademy/vue-third-pizza-start-source).
 
-[Проверяемый исходный снимок](https://github.com/zarram89/vue-third-pizza-start-source/tree/2844988a670856c759d3bb61efbd60c30374ed27) · [Оригинальный README](docs/original-readme.md) · [План Live Demo](docs/deployment.md)
+[Проверяемый исходный снимок](https://github.com/zarram89/vue-third-pizza-start-source/tree/2844988a670856c759d3bb61efbd60c30374ed27) · [Оригинальный README](docs/original-readme.md) · [Развёртывание](docs/deployment.md)
