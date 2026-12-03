@@ -4,6 +4,7 @@ import misc from './misc.json'
 import { genSalt, hash } from 'bcryptjs'
 import { Application } from '../application'
 import _ from 'lodash'
+import {hosted} from '../hosting'
 import {
   DoughRepository,
   IngredientRepository,
@@ -22,42 +23,68 @@ const populateUsers = async (
   return userRepository.customUserCredentials(newUser.id).create({password});
 }
 
-const populateDough = (
+const populateDough = async (
     dough: { name: string, image: string, description: string },
     doughRepository: DoughRepository
 ) => {
-  return doughRepository.create(dough);
+  return hosted
+    ? (await doughRepository.findOne({where: {name: dough.name}})) ?? doughRepository.create(dough)
+    : doughRepository.create(dough);
 };
 
-const populateIngredients = (
+const populateIngredients = async (
     ingredient: { name: string, image: string },
     ingredientRepository: IngredientRepository
 ) => {
-  return ingredientRepository.create(ingredient);
+  return hosted
+    ? (await ingredientRepository.findOne({where: {name: ingredient.name}})) ?? ingredientRepository.create(ingredient)
+    : ingredientRepository.create(ingredient);
 };
 
-const populateSauces = (
+const populateSauces = async (
     sauce: { name: string },
     sauceRepository: SauceRepository
 ) => {
-  return sauceRepository.create(sauce);
+  return hosted
+    ? (await sauceRepository.findOne({where: {name: sauce.name}})) ?? sauceRepository.create(sauce)
+    : sauceRepository.create(sauce);
 };
 
-const populateSizes = (
+const populateSizes = async (
     size: { name: string, image: string, multiplier: number },
     sizeRepository: SizeRepository
 ) => {
-  return sizeRepository.create(size);
+  return hosted
+    ? (await sizeRepository.findOne({where: {name: size.name}})) ?? sizeRepository.create(size)
+    : sizeRepository.create(size);
 };
 
-const populateMisc = (
+const populateMisc = async (
     misc: { name: string, image: string, price: number },
     miscRepository: MiscRepository
 ) => {
-  return miscRepository.create(misc);
+  return hosted
+    ? (await miscRepository.findOne({where: {name: misc.name}})) ?? miscRepository.create(misc)
+    : miscRepository.create(misc);
 };
 
 export default async function load(app: Application) {
+  if (hosted) {
+    // The starter frontend maps catalog IDs to visual variants. Seed each table in fixture order.
+    const doughs = await app.getRepository(DoughRepository);
+    const ingredients = await app.getRepository(IngredientRepository);
+    const sauces = await app.getRepository(SauceRepository);
+    const sizes = await app.getRepository(SizeRepository);
+    const extras = await app.getRepository(MiscRepository);
+    for (const dough of pizza.dough) await populateDough(dough, doughs);
+    for (const ingredient of pizza.ingredients) await populateIngredients(ingredient, ingredients);
+    for (const sauce of pizza.sauces) await populateSauces(sauce, sauces);
+    for (const size of pizza.sizes) await populateSizes(size, sizes);
+    for (const extra of misc) await populateMisc(extra, extras);
+    console.log('Catalog seed complete');
+    return;
+  }
+
   const usersPromises = users.map(async user => populateUsers(user, await app.getRepository(UserRepository)))
   await Promise.all(usersPromises);
 

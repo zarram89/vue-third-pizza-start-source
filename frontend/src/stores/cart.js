@@ -3,6 +3,7 @@ import { pizzaPrice } from "@/common/helpers/pizza-price";
 import { useDataStore } from "@/stores/data";
 import resources from "@/services/resources";
 import { useAuthStore } from "@/stores/auth";
+import { demoMode } from "@/services/demo";
 
 export const useCartStore = defineStore("cart", {
   state: () => ({
@@ -110,6 +111,10 @@ export const useCartStore = defineStore("cart", {
       this.phone = phone;
     },
     setAddress(address) {
+      if (demoMode && address.id) {
+        this.address = { id: address.id };
+        return;
+      }
       const { street, building, flat, comment } = address;
       this.address = { street, building, flat, comment };
     },
@@ -156,13 +161,13 @@ export const useCartStore = defineStore("cart", {
           quantity: misc.quantity,
         })) ?? [];
     },
-    async publishOrder() {
+    async publishOrder(address = this.address) {
       const authStore = useAuthStore();
 
       return await resources.order.createOrder({
         userId: authStore.user?.id ?? null,
         phone: this.phone,
-        address: this.address,
+        address,
         pizzas: this.pizzas,
         misc: this.misc,
       });

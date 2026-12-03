@@ -1,6 +1,10 @@
 import {Application} from './application';
+import {hosted} from './hosting';
 
 export async function migrate(args: string[]) {
+  if (hosted && args.includes('--rebuild')) {
+    throw new Error('Schema rebuild is disabled in hosted mode');
+  }
   const existingSchema = args.includes('--rebuild') ? 'drop' : 'alter';
   console.log('Migrating schemas (%s existing schema)', existingSchema);
 
