@@ -28,6 +28,14 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
+    async startDemo() {
+      const res = await resources.auth.startDemo();
+      if (res.__state !== "success") return false;
+      jwtService.saveToken(res.data.token);
+      await this.whoami();
+      return this.isAuthenticated;
+    },
+
     async logout() {
       await resources.auth.logout();
       jwtService.destroyToken();

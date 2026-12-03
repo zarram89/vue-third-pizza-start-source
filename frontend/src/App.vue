@@ -14,6 +14,7 @@ import { onMounted, ref } from "vue";
 import { useDataStore } from "@/stores/data";
 import { useAuthStore } from "@/stores/auth";
 import JwtService from "@/services/jwt/jwt.service";
+import { demoMode } from "@/services/demo";
 import { router } from "@/router";
 import { useRoute } from "vue-router";
 
@@ -32,7 +33,15 @@ const checkLoggedIn = async () => {
   try {
     await authStore.whoami();
     const { redirect } = route.query;
-    await router.push(redirect ? redirect : { name: "home" });
+    if (!demoMode) {
+      await router.push(redirect ? redirect : { name: "home" });
+    } else if (
+      authStore.isAuthenticated &&
+      typeof redirect === "string" &&
+      /^\/(cart|user\/(orders|profile))$/.test(redirect)
+    ) {
+      await router.replace(redirect);
+    }
   } catch (e) {
     JwtService.destroyToken();
     console.error(e);

@@ -4,9 +4,16 @@
       <span class="visually-hidden">Закрыть форму авторизации</span>
     </router-link>
     <div class="sign-form__title">
-      <h1 class="title title--small">Авторизуйтесь на сайте</h1>
+      <h1 class="title title--small">{{ demoMode ? "Демо-сессия" : "Авторизуйтесь на сайте" }}</h1>
     </div>
-    <form method="post" @submit.prevent="login">
+    <div v-if="demoMode">
+      <p>Демо-сессия действует 30 минут. Используйте вымышленные данные.</p>
+      <button type="button" class="button" :disabled="starting" @click="startDemo">
+        Начать демо-сессию
+      </button>
+      <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
+    </div>
+    <form v-else method="post" @submit.prevent="login">
       <div class="sign-form__input">
         <label class="input">
           <span>E-mail</span>
@@ -48,11 +55,14 @@
 <script setup>
 import { ref, watch } from "vue";
 import { useAuthStore } from "@/stores/auth";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { demoMode } from "@/services/demo";
 import { clearValidationErrors, validateFields } from "@/common/validator";
 
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+const starting = ref(false);
 
 const resetValidations = () => {
   return {
@@ -71,6 +81,26 @@ const email = ref("");
 const password = ref("");
 const validations = ref(resetValidations());
 const errorMessage = ref(null);
+
+const startDemo = async () => {
+  starting.value = true;
+  try {
+    if (await authStore.startDemo()) {
+      const redirect = route.query.redirect;
+      await router.replace(
+        typeof redirect === "string" && /^\/(cart|user\/(orders|profile))$/.test(redirect)
+          ? redirect
+          : { name: "home" },
+      );
+    } else {
+      errorMessage.value = "Демо пока недоступно. Попробуйте позже.";
+    }
+  } catch {
+    errorMessage.value = "Не удалось начать сессию. Попробуйте позже.";
+  } finally {
+    starting.value = false;
+  }
+};
 
 const watchField = (field) => () => {
   if (errorMessage.value) {

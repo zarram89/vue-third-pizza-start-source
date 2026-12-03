@@ -9,6 +9,7 @@ import {MySequence} from './sequence';
 import {
   JWTAuthenticationComponent,
   UserServiceBindings,
+  TokenServiceBindings,
   RefreshTokenServiceBindings,
 } from '@loopback/authentication-jwt';
 import {DatabaseDataSource} from './datasources';
@@ -16,12 +17,25 @@ import {CustomUserService} from './services';
 import {UserRepository} from './repositories';
 import {UserCredentialsRepository} from './repositories';
 import {AuthenticationComponent} from '@loopback/authentication';
+import {hosted, hostingConfig} from './hosting';
 
 export {ApplicationConfig};
 
 export class Application extends BootMixin(ServiceMixin(RepositoryMixin(RestApplication))) {
   constructor(options: ApplicationConfig = {}) {
-    super(options);
+    const hosting = hosted ? hostingConfig() : undefined;
+    super(hosting ? {
+      ...options,
+      rest: {
+        ...options.rest,
+        cors: {
+          origin: hosting.origin,
+          credentials: false,
+          allowedHeaders: ['Authorization', 'Content-Type'],
+          methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+        },
+      },
+    } : options);
 
     // Set up the custom sequence
     this.sequence(MySequence);
@@ -48,6 +62,11 @@ export class Application extends BootMixin(ServiceMixin(RepositoryMixin(RestAppl
 
     this.component(AuthenticationComponent);
     this.component(JWTAuthenticationComponent);
+    if (hosting) {
+      this.bind(TokenServiceBindings.TOKEN_SECRET).to(hosting.jwt);
+      this.bind(TokenServiceBindings.TOKEN_EXPIRES_IN).to('1800');
+      this.bind(RefreshTokenServiceBindings.REFRESH_SECRET).to(hosting.refresh);
+    }
     this.dataSource(DatabaseDataSource, UserServiceBindings.DATASOURCE_NAME);
     this.dataSource(DatabaseDataSource, RefreshTokenServiceBindings.DATASOURCE_NAME);
     this.bind(UserServiceBindings.USER_SERVICE).toClass(CustomUserService);

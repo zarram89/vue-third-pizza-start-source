@@ -62,7 +62,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watch } from "vue";
+import { demoMode } from "@/services/demo";
 import DoughSelector from "@/modules/constructor/DoughSelector.vue";
 import DiameterSelector from "@/modules/constructor/DiameterSelector.vue";
 import SauceSelector from "@/modules/constructor/SauceSelector.vue";
@@ -116,7 +117,8 @@ const sauceId = computed({
 });
 
 const disableSubmit = computed(() => {
-  return name.value.length === 0 || pizzaStore.price === 0;
+  return name.value.length === 0 || pizzaStore.price === 0 ||
+    (demoMode && !dataStore.isDataLoaded);
 });
 
 const addToCart = async () => {
@@ -137,6 +139,15 @@ const resetPizza = () => {
   pizzaStore.setIngredients([]);
   pizzaStore.setIndex(null);
 };
+
+if (demoMode) {
+  watch(() => dataStore.isDataLoaded, (loaded) => {
+    if (!loaded) return;
+    if (!pizzaStore.doughId) pizzaStore.setDough(dataStore.doughs[0].id);
+    if (!pizzaStore.sizeId) pizzaStore.setSize(dataStore.sizes[0].id);
+    if (!pizzaStore.sauceId) pizzaStore.setSauce(dataStore.sauces[0].id);
+  }, { immediate: true });
+}
 
 onMounted(() => {
   if (pizzaStore.index === null) {

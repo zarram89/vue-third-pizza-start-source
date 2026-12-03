@@ -1,13 +1,16 @@
 import {ApplicationConfig, Application} from './application';
 import factory from './factory/index';
+import {hosted} from './hosting';
 
 export * from './application';
 
 export async function main(options: ApplicationConfig = {}) {
   const app = new Application(options);
   await app.boot();
-  await app.migrateSchema();
-  await factory(app);
+  if (!hosted) {
+    await app.migrateSchema();
+    await factory(app);
+  }
   await app.start();
 
   const url = app.restServer.url;

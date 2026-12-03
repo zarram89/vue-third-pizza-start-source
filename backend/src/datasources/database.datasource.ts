@@ -1,5 +1,6 @@
 import {inject, lifeCycleObserver, LifeCycleObserver} from '@loopback/core';
 import {juggler} from '@loopback/repository';
+import {hosted, hostingConfig} from '../hosting';
 
 const config = {
   name: 'database',
@@ -25,6 +26,6 @@ export class DatabaseDataSource extends juggler.DataSource implements LifeCycleO
     @inject('datasources.config.database', {optional: true})
     dsConfig: object = config,
   ) {
-    super(dsConfig);
+    super(hosted ? hostingConfig().datasource : dsConfig);
   }
 }

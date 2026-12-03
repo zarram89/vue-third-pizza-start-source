@@ -1,0 +1,8 @@
+[build]
+  base = "frontend"
+  command = "npm run build && node scripts/netlify-redirects.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_PIZZA_DEMO = "true"

@@ -106,6 +106,7 @@
                 class="select"
                 @input="deliveryOption = $event.target.value"
               >
+                <option v-if="demoMode" :value="-2">Самовывоз</option>
                 <option :value="-1">Новый адрес</option>
                 <option
                   v-for="address in profileStore.addresses"
@@ -117,7 +118,7 @@
               </select>
             </label>
 
-            <label class="input input--big-label">
+            <label v-if="!demoMode" class="input input--big-label">
               <span>Контактный телефон:</span>
               <input
                 v-model="phone"
@@ -173,6 +174,7 @@
       </div>
 
       <div class="footer__submit">
+        <p v-if="orderError" role="alert">{{ orderError }}</p>
         <button type="submit" class="button" :disabled="cartStore.total === 0">
           Оформить заказ
         </button>
@@ -189,6 +191,7 @@ import { useRouter } from "vue-router";
 import { computed, ref } from "vue";
 import { useProfileStore } from "@/stores/profile";
 import { useAuthStore } from "@/stores/auth";
+import { demoMode } from "@/services/demo";
 import { getPublicImage } from "@/common/helpers/public-image";
 
 const authStore = useAuthStore();
@@ -198,8 +201,10 @@ const profileStore = useProfileStore();
 
 const router = useRouter();
 
-const deliveryOption = ref(-1);
-const isNewAddress = computed(() => deliveryOption.value === -1);
+const deliveryOption = ref(demoMode ? -2 : -1);
+const isNewAddress = computed(() =>
+  demoMode ? Number(deliveryOption.value) === -1 : deliveryOption.value === -1,
+);
 const deliveryAddress = computed(() => {
   if (isNewAddress.value) {
     return null;
@@ -256,12 +261,22 @@ const editPizza = async (index) => {
   await router.push({ name: "home" });
 };
 
+const orderError = ref("");
 const submit = async () => {
-  if (!isNewAddress.value) {
+  orderError.value = "";
+  if (demoMode && !authStore.isAuthenticated) {
+    await router.push({ name: "login", query: { redirect: "/cart" } });
+    return;
+  }
+  if (!isNewAddress.value && deliveryAddress.value) {
     cartStore.setAddress(deliveryAddress.value);
   }
 
-  const res = await cartStore.publishOrder();
+  const pickup = demoMode && Number(deliveryOption.value) === -2;
+  const res = await cartStore.publishOrder(pickup ? null : undefined);
+  if (demoMode && res.__state !== "success") {
+    orderError.value = "Не удалось оформить демо-заказ. Проверьте данные или начните новую сессию.";
+  }
   if (res.__state === "success") {
     authStore.isAuthenticated && (await profileStore.loadOrders());
     await router.push({ name: "success" });
